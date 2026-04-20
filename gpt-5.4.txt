@@ -1,0 +1,612 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `06a79fe5-ea90-4319-a76a-23a0aef23a22`  
+> - **Started:** 4/20/2026, 7:18:24 AM  
+> - **Duration:** 53s  
+> - **Exported:** 4/20/2026, 7:19:17 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_898e11dc.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_898e11dc.txt.**
+
+/tmp/prompt_898e11dc.txt
+
+<details>
+<summary>72 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: marshmallow-code/marshmallow
+7. - Local repo: /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo  (read & edit files here)
+8. - Docker container: bugbash-eb826112  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ### Duplicate validation errors being silently dropped after upgrading
+12. 
+13. I just upgraded marshmallow to the latest release and I'm seeing some really weird behavior with validation errors. When multiple validation checks fail on the same field with the same message, the errors dictionary only contains the message once instead of once per failure.
+14. 
+15. Before upgrading, if I had two schema-level validators that both flagged the same problem and raised the same error message, I'd see both messages in the error output. Now the second one just vanishes. Here's roughly what I'm doing:
+16. 
+17. ```python
+18. from marshmallow import Schema, fields, validates_schema, ValidationError
+19. 
+20. class OrderSchema(Schema):
+21.     quantity = fields.Integer(required=True)
+22. 
+23.     @validates_schema
+24.     def check_business_rules(self, data, **kwargs):
+25.         if data.get('quantity', 0) <= 0:
+26.             raise ValidationError('Must be a positive number.')
+27. 
+28.     @validates_schema
+29.     def check_compliance_rules(self, data, **kwargs):
+30.         if data.get('quantity', 0) <= 0:
+31.             raise ValidationError('Must be a positive number.')
+32. 
+33. schema = OrderSchema()
+34. errors = schema.validate({'quantity': -1})
+35. print(errors)
+36. ```
+37. 
+38. I used to get both error messages in the list, now I only get one. This is messing up our error reporting pipeline — we count the number of error messages per field to generate a report for our customers, and the counts are coming out wrong now.
+39. 
+40. Same thing happens with field-level validators too. If I have a field with multiple validators that happen to return the same message string, only one shows up.
+41. 
+42. I'm running Python 3.11 on Ubuntu 22.04. I tried downgrading and the old version works fine. Could this be some kind of caching or optimization that was introduced? Maybe something related to how error messages are collected internally?
+43. 
+44. This is a pretty big deal for us since our whole error reporting depends on getting the full list of errors back.
+45. 
+46. ## Setup (if needed)
+47. ```bash
+48. docker exec bugbash-eb826112 bash -c "cd /repo && pip install -e '.[dev]'"
+49. ```
+50. 
+51. ## Testing
+52. Files are bind-mounted — edits in /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo are immediately visible
+53. in the container. No sync step is needed.
+54. ```bash
+55. docker exec bugbash-eb826112 bash -c "cd /repo && python3 -m pytest tests/test_error_store.py::TestMergeErrors::test_dict_not_changed tests/test_error_store.py::TestMergeErrors::test_list_not_changed -xvs"
+56. ```
+57. 
+58. ## Workflow
+59. 1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo.
+60.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+61. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+62. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo.
+63. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+64.    docker exec bugbash-eb826112 bash -c "cd /repo && python3 -m pytest tests/test_error_store.py::TestMergeErrors::test_dict_not_changed tests/test_error_store.py::TestMergeErrors::test_list_not_changed -xvs"
+65. 5. **Iterate** until all tests pass.
+66. 6. **Final Patch**: Run `cd /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo && git diff` to output the final patch.
+67. 
+68. IMPORTANT:
+69. - Only modify files necessary to fix the bug.
+70. - Do NOT refactor or change unrelated code.
+71. - Ensure ALL existing tests still pass.
+72.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### 💬 Copilot
+
+I’ve got the issue brief. I’m tracing the internal error merge path first so the fix stays tight and doesn’t depend on reading the tests.
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "merge_errors|ErrorStore|ValidationError|messages",
+  "path": "/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>6 lines</summary>
+
+```
+Output too large to read at once (34.6 KB). Saved to: /tmp/copilot-tool-output-1776669516392-a4rzyw.txt
+Consider using tools like grep (for searching), head/tail (for viewing start/end), view with view_range (for specific sections), or jq (for JSON) to examine portions of the output.
+
+Preview (first 500 chars):
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/__init__.py:10:from marshmallow.exceptions import ValidationError
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/__init__.py:21:    "ValidationError",
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/types.py:23:#: Type for error_messages dictionar
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo**
+
+"src/**/*.py" in /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo
+
+<details>
+<summary>14 matches</summary>
+
+```
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/constants.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/fields.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/__init__.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/types.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/utils.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/class_registry.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/exceptions.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/decorators.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/validate.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/orderedset.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/experimental/__init__.py
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/experimental/context.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 16s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py.**
+
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py
+
+<details>
+<summary>101 lines</summary>
+
+```
+1. """Utilities for storing collections of error messages.
+2. 
+3. .. warning::
+4. 
+5.     This module is treated as private API.
+6.     Users should not need to use this module directly.
+7. """
+8. 
+9. from marshmallow.exceptions import SCHEMA
+10. 
+11. 
+12. class ErrorStore:
+13.     def __init__(self):
+14.         #: Dictionary of errors stored during serialization
+15.         self.errors = {}
+16.         #: Running count of individual error messages
+17.         self._error_count = 0
+18. 
+19.     @property
+20.     def error_count(self):
+21.         """Return the total number of individual error messages stored."""
+22.         return self._error_count
+23. 
+24.     @property
+25.     def has_errors(self):
+26.         """Return True if any errors have been stored."""
+27.         return self._error_count > 0
+28. 
+29.     def store_error(self, messages, field_name=SCHEMA, index=None):
+30.         # field error  -> store/merge error messages under field name key
+31.         # schema error -> if string or list, store/merge under _schema key
+32.         #              -> if dict, store/merge with other top-level keys
+33.         messages = copy_containers(messages)
+34.         if field_name != SCHEMA or not isinstance(messages, dict):
+35.             messages = {field_name: messages}
+36.         if index is not None:
+37.             messages = {index: messages}
+38.         self.errors = merge_errors(self.errors, messages)
+39.         self._error_count = _count_errors(self.errors)
+40. 
+41. 
+42. def copy_containers(errors):
+43.     if isinstance(errors, list):
+44.         return [copy_containers(val) for val in errors]
+45.     if isinstance(errors, dict):
+46.         return {key: copy_containers(val) for key, val in errors.items()}
+47.     return errors
+48. 
+49. 
+50. def _count_errors(errors):
+51.     """Count the total number of individual error messages in a nested structure."""
+52.     if isinstance(errors, list):
+53.         return sum(_count_errors(item) for item in errors)
+54.     if isinstance(errors, dict):
+55.         return sum(_count_errors(val) for val in errors.values())
+56.     return 1
+57. 
+58. 
+59. def merge_errors(errors1, errors2):  # noqa: PLR0911
+60.     """Deeply merge two error messages, deduplicating identical entries.
+61. 
+62.     The format of ``errors1`` and ``errors2`` matches the ``message``
+63.     parameter of :exc:`marshmallow.exceptions.ValidationError`.
+64.     """
+65.     if not errors1:
+66.         return errors2
+67.     if not errors2:
+68.         return errors1
+69.     if isinstance(errors1, list):
+70.         if isinstance(errors2, list):
+71.             for item in errors2:
+72.                 if item not in errors1:
+73.                     errors1.append(item)
+74.             return errors1
+75.         if isinstance(errors2, dict):
+76.             errors2[SCHEMA] = merge_errors(errors1, errors2.get(SCHEMA))
+77.             return errors2
+78.         if errors2 not in errors1:
+79.             errors1.append(errors2)
+80.         return errors1
+81.     if isinstance(errors1, dict):
+82.         if isinstance(errors2, dict):
+83.             for key, val in errors2.items():
+84.                 if key in errors1:
+85.                     errors1[key] = merge_errors(errors1[key], val)
+86.                 else:
+87.                     errors1[key] = val
+88.             return errors1
+89.         errors1[SCHEMA] = merge_errors(errors1.get(SCHEMA), errors2)
+90.         return errors1
+91.     if isinstance(errors2, list):
+92.         if errors1 in errors2:
+93.             return list(errors2)
+94.         return [errors1, *errors2]
+95.     if isinstance(errors2, dict):
+96.         errors2[SCHEMA] = merge_errors(errors1, errors2.get(SCHEMA))
+97.         return errors2
+98.     if errors1 == errors2:
+99.         return [errors1]
+100.     return [errors1, errors2]
+101.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 16s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "merge_errors|ErrorStore",
+  "path": "/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 100
+}
+```
+
+</details>
+
+<details>
+<summary>13 lines</summary>
+
+```
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:32:from marshmallow.error_store import ErrorStore
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:601:        error_store: ErrorStore,
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:780:        error_store: ErrorStore,
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:868:        error_store = ErrorStore()
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:1125:    def _invoke_field_validators(self, *, error_store: ErrorStore, data, many: bool):
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:1178:        error_store: ErrorStore,
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py:12:class ErrorStore:
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py:38:        self.errors = merge_errors(self.errors, messages)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py:59:def merge_errors(errors1, errors2):  # noqa: PLR0911
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py:76:            errors2[SCHEMA] = merge_errors(errors1, errors2.get(SCHEMA))
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py:85:                    errors1[key] = merge_errors(errors1[key], val)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py:89:        errors1[SCHEMA] = merge_errors(errors1.get(SCHEMA), errors2)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py:96:        errors2[SCHEMA] = merge_errors(errors1, errors2.get(SCHEMA))
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 16s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "OrderedSet|set\\(|unique|dedup|deduplicate",
+  "path": "/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>22 lines</summary>
+
+```
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:34:from marshmallow.orderedset import OrderedSet
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:309:    set_class = OrderedSet
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:428:        self.exclude: set[typing.Any] | typing.MutableSet[typing.Any] = set(
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:430:        ) | set(exclude)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:431:        self.load_only = set(load_only) or set(self.opts.load_only)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:432:        self.dump_only = set(dump_only) or set(self.opts.dump_only)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:696:                for key in set(data) - fields:
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:1030:        if len(dump_data_keys) != len(set(dump_data_keys)):
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/schema.py:1041:        if len(load_attributes) != len(set(load_attributes)):
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/utils.py:36:        datetime.tzinfo is not None and datetime.tzinfo.utcoffset(datetime) is not None
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/experimental/context.py:58:        self.token = _CURRENT_CONTEXT.set(self.context)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/experimental/context.py:62:        _CURRENT_CONTEXT.reset(typing.cast("contextvars.Token", self.token))
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/orderedset.py:1:# OrderedSet
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/orderedset.py:26:class OrderedSet(MutableSet):  # noqa: PLW1641
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/orderedset.py:79:        if isinstance(other, OrderedSet):
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/orderedset.py:81:        return set(self) == set(other)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/orderedset.py:85:    s = OrderedSet("abracadaba")
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/orderedset.py:86:    t = OrderedSet("simsalabim")
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/fields.py:619:            for field in getattr(self.root, option_name, set())
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/fields.py:1220:            self.truthy = set(truthy)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/fields.py:1222:            self.falsy = set(falsy)
+/tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py:60:    """Deeply merge two error messages, deduplicating identical entries.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### 💬 Copilot
+
+I found the likely regression: `merge_errors` now explicitly deduplicates identical entries in `error_store.py`, which directly matches the dropped-message behavior. I’m checking the current behavior in the targeted tests, then I’ll patch just that merge logic.
+
+---
+
+<sub>⏱️ 23s</sub>
+
+### ✅ `bash`
+
+**Run targeted baseline tests in container**
+
+$ docker exec bugbash-eb826112 bash -lc 'cd /repo && python3 -m pytest tests/test_error_store.py::TestMergeErrors::test_dict_not_changed tests/test_error_store.py::TestMergeErrors::test_list_not_changed -xvs'
+
+<details>
+<summary>33 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 2 items
+
+tests/test_error_store.py::TestMergeErrors::test_dict_not_changed FAILED
+
+=================================== FAILURES ===================================
+____________________ TestMergeErrors.test_dict_not_changed _____________________
+
+self = <tests.test_error_store.TestMergeErrors object at 0x7181bde17190>
+
+    def test_dict_not_changed(self):
+        store = ErrorStore()
+        message = {"foo": ["bar"]}
+        store.store_error(message)
+        store.store_error(message)
+        assert message == {"foo": ["bar"]}
+>       assert store.errors == {"foo": ["bar", "bar"]}
+E       AssertionError: assert {'foo': ['bar']} == {'foo': ['bar', 'bar']}
+E         
+E         Differing items:
+E         {'foo': ['bar']} != {'foo': ['bar', 'bar']}
+E         
+E         Full diff:
+E           {
+E               'foo': [...
+E         
+E         ...Full output truncated (4 lines hidden), use '-vv' to show
+
+tests/test_error_store.py:167: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_error_store.py::TestMergeErrors::test_dict_not_changed - As...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.06s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 33s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py\n@@\n-def merge_errors(errors1, errors2):  # noqa: PLR0911\n-    \"\"\"Deeply merge two error messages, deduplicating identical entries.\n+def merge_errors(errors1, errors2):  # noqa: PLR0911\n+    \"\"\"Deeply merge two error message structures.\n@@\n     if isinstance(errors1, list):\n         if isinstance(errors2, list):\n-            for item in errors2:\n-                if item not in errors1:\n-                    errors1.append(item)\n+            errors1.extend(errors2)\n             return errors1\n         if isinstance(errors2, dict):\n             errors2[SCHEMA] = merge_errors(errors1, errors2.get(SCHEMA))\n             return errors2\n-        if errors2 not in errors1:\n-            errors1.append(errors2)\n+        errors1.append(errors2)\n         return errors1\n@@\n     if isinstance(errors2, list):\n-        if errors1 in errors2:\n-            return list(errors2)\n         return [errors1, *errors2]\n@@\n-    if errors1 == errors2:\n-        return [errors1]\n     return [errors1, errors2]\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo/src/marshmallow/error_store.py
+```
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### 💬 Copilot
+
+The fix is in: error merges now preserve repeated messages instead of filtering them out. I’m validating the targeted regression and a broader pass over the error-store tests to make sure the behavior stays consistent.
+
+---
+
+<sub>⏱️ 43s</sub>
+
+### ✅ `bash`
+
+**Run targeted and broader error_store tests**
+
+$ docker exec bugbash-eb826112 bash -lc 'cd /repo && python3 -m pytest tests/test_error_store.py::TestMergeErrors::test_dict_not_changed tests/test_error_store.py::TestMergeErrors::test_list_not_changed -xvs && python3 -m pytest tests/test_error_store.py -q'
+
+<details>
+<summary>12 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 2 items
+
+tests/test_error_store.py::TestMergeErrors::test_dict_not_changed PASSED
+tests/test_error_store.py::TestMergeErrors::test_list_not_changed PASSED
+
+============================== 2 passed in 0.01s ===============================
+...............................                                          [100%]
+31 passed in 0.04s
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 47s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_gpt-5.4_abxs6s7r/repo && git --no-pager diff -- src/marshmallow/error_store.py
+
+<details>
+<summary>42 lines</summary>
+
+```diff
+diff --git a/src/marshmallow/error_store.py b/src/marshmallow/error_store.py
+index ef10919..4d469d1 100644
+--- a/src/marshmallow/error_store.py
++++ b/src/marshmallow/error_store.py
+@@ -57,7 +57,7 @@ def _count_errors(errors):
+ 
+ 
+ def merge_errors(errors1, errors2):  # noqa: PLR0911
+-    """Deeply merge two error messages, deduplicating identical entries.
++    """Deeply merge two error message structures.
+ 
+     The format of ``errors1`` and ``errors2`` matches the ``message``
+     parameter of :exc:`marshmallow.exceptions.ValidationError`.
+@@ -68,15 +68,12 @@ def merge_errors(errors1, errors2):  # noqa: PLR0911
+         return errors1
+     if isinstance(errors1, list):
+         if isinstance(errors2, list):
+-            for item in errors2:
+-                if item not in errors1:
+-                    errors1.append(item)
++            errors1.extend(errors2)
+             return errors1
+         if isinstance(errors2, dict):
+             errors2[SCHEMA] = merge_errors(errors1, errors2.get(SCHEMA))
+             return errors2
+-        if errors2 not in errors1:
+-            errors1.append(errors2)
++        errors1.append(errors2)
+         return errors1
+     if isinstance(errors1, dict):
+         if isinstance(errors2, dict):
+@@ -89,12 +86,8 @@ def merge_errors(errors1, errors2):  # noqa: PLR0911
+         errors1[SCHEMA] = merge_errors(errors1.get(SCHEMA), errors2)
+         return errors1
+     if isinstance(errors2, list):
+-        if errors1 in errors2:
+-            return list(errors2)
+         return [errors1, *errors2]
+     if isinstance(errors2, dict):
+         errors2[SCHEMA] = merge_errors(errors1, errors2.get(SCHEMA))
+         return errors2
+-    if errors1 == errors2:
+-        return [errors1]
+     return [errors1, errors2]
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 53s</sub>
+
+### 💬 Copilot
+
+Fixed the regression in `src/marshmallow/error_store.py`: `merge_errors` no longer deduplicates identical error messages while merging. Repeated schema-level or field-level validation failures now remain in the final error lists, so duplicate `"Must be a positive number."` messages are preserved instead of being silently dropped.
+
+The patch is surgical: it removes the membership/equality checks that collapsed duplicates, keeps the existing deep-merge behavior for nested dict/list error structures, and updates the docstring to match the restored behavior.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
