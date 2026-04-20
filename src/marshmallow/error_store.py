@@ -57,7 +57,7 @@ def _count_errors(errors):
 
 
 def merge_errors(errors1, errors2):  # noqa: PLR0911
-    """Deeply merge two error messages, deduplicating identical entries.
+    """Deeply merge two error message collections.
 
     The format of ``errors1`` and ``errors2`` matches the ``message``
     parameter of :exc:`marshmallow.exceptions.ValidationError`.
@@ -68,15 +68,12 @@ def merge_errors(errors1, errors2):  # noqa: PLR0911
         return errors1
     if isinstance(errors1, list):
         if isinstance(errors2, list):
-            for item in errors2:
-                if item not in errors1:
-                    errors1.append(item)
+            errors1.extend(errors2)
             return errors1
         if isinstance(errors2, dict):
             errors2[SCHEMA] = merge_errors(errors1, errors2.get(SCHEMA))
             return errors2
-        if errors2 not in errors1:
-            errors1.append(errors2)
+        errors1.append(errors2)
         return errors1
     if isinstance(errors1, dict):
         if isinstance(errors2, dict):
@@ -89,12 +86,8 @@ def merge_errors(errors1, errors2):  # noqa: PLR0911
         errors1[SCHEMA] = merge_errors(errors1.get(SCHEMA), errors2)
         return errors1
     if isinstance(errors2, list):
-        if errors1 in errors2:
-            return list(errors2)
         return [errors1, *errors2]
     if isinstance(errors2, dict):
         errors2[SCHEMA] = merge_errors(errors1, errors2.get(SCHEMA))
         return errors2
-    if errors1 == errors2:
-        return [errors1]
     return [errors1, errors2]
