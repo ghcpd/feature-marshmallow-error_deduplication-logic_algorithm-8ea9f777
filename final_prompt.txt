@@ -1,0 +1,71 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: marshmallow-code/marshmallow
+- Local repo: /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_claude-sonnet-4.6_ucb6n0s0/repo  (read & edit files here)
+- Docker container: bugbash-154b866d  (test here, repo mounted at /repo)
+
+## Problem Statement
+### Duplicate validation errors being silently dropped after upgrading
+
+I just upgraded marshmallow to the latest release and I'm seeing some really weird behavior with validation errors. When multiple validation checks fail on the same field with the same message, the errors dictionary only contains the message once instead of once per failure.
+
+Before upgrading, if I had two schema-level validators that both flagged the same problem and raised the same error message, I'd see both messages in the error output. Now the second one just vanishes. Here's roughly what I'm doing:
+
+```python
+from marshmallow import Schema, fields, validates_schema, ValidationError
+
+class OrderSchema(Schema):
+    quantity = fields.Integer(required=True)
+
+    @validates_schema
+    def check_business_rules(self, data, **kwargs):
+        if data.get('quantity', 0) <= 0:
+            raise ValidationError('Must be a positive number.')
+
+    @validates_schema
+    def check_compliance_rules(self, data, **kwargs):
+        if data.get('quantity', 0) <= 0:
+            raise ValidationError('Must be a positive number.')
+
+schema = OrderSchema()
+errors = schema.validate({'quantity': -1})
+print(errors)
+```
+
+I used to get both error messages in the list, now I only get one. This is messing up our error reporting pipeline — we count the number of error messages per field to generate a report for our customers, and the counts are coming out wrong now.
+
+Same thing happens with field-level validators too. If I have a field with multiple validators that happen to return the same message string, only one shows up.
+
+I'm running Python 3.11 on Ubuntu 22.04. I tried downgrading and the old version works fine. Could this be some kind of caching or optimization that was introduced? Maybe something related to how error messages are collected internally?
+
+This is a pretty big deal for us since our whole error reporting depends on getting the full list of errors back.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-154b866d bash -c "cd /repo && pip install -e '.[dev]'"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_claude-sonnet-4.6_ucb6n0s0/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-154b866d bash -c "cd /repo && python3 -m pytest tests/test_error_store.py::TestMergeErrors::test_dict_not_changed tests/test_error_store.py::TestMergeErrors::test_list_not_changed -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_claude-sonnet-4.6_ucb6n0s0/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_claude-sonnet-4.6_ucb6n0s0/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-154b866d bash -c "cd /repo && python3 -m pytest tests/test_error_store.py::TestMergeErrors::test_dict_not_changed tests/test_error_store.py::TestMergeErrors::test_list_not_changed -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-marshmallow-error_deduplication-logic_algorithm-8ea9f777_claude-sonnet-4.6_ucb6n0s0/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
